@@ -53,6 +53,14 @@ jobs:
           exec: |
             helm template samma-mcp chart/ --set image.tag=${{ env.DEPLOY_SHA }} > deploy/mcp/deploy.yaml
             cat deploy/mcp/deploy.yaml
+            # The same release for the Ankra cluster, one manifest of the samma-mcp
+            # stack. Ankra applies no default namespace, so it is added here.
+            # Skipped until samma-io/deploy has the stack.
+            for dir in deploy/clusters/prod-stockholm*/stacks/samma-mcp/manifests; do
+              if [ -d "$dir" ]; then
+                helm template samma-mcp chart/ --set image.tag=${{ env.DEPLOY_SHA }} -s templates/service.yaml -s templates/deployment.yaml -s templates/ingress.yaml > /tmp/mcp.yaml && sed 's/^metadata:$/&\n  namespace: samma/' /tmp/mcp.yaml > "$dir/mcp.yaml" || exit 1
+              fi
+            done
 
       - name: GIT commit and push all changed files
         env:
